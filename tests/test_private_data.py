@@ -295,6 +295,18 @@ def _spellings(name: str) -> list[str]:
                    alternating})
 
 
+def _accepted_spellings(path: Path) -> list[Path]:
+    """Every casing of `path`'s last component that names the SAME directory.
+
+    On a case-insensitive volume (macOS default) that is all of them; on a
+    case-sensitive one (Linux CI, a cloud container) only the real spelling
+    exists, and a spelling that names nothing is not a way in — asserting
+    that a walk from it "still works" would test the filesystem, not JARVIS.
+    """
+    return [path.parent / s for s in _spellings(path.name)
+            if (path.parent / s).exists() and os.path.samefile(path.parent / s, path)]
+
+
 def _recased(relative: str, spelling: str) -> str:
     """`relative` with its first component respelled."""
     _head, _, tail = relative.partition("/")
@@ -374,7 +386,7 @@ def test_the_walk_never_descends_a_miscased_private_root(wired):
     root reached by any other spelling made the walk read the brain home."""
     import repo_read
     _server, project, _dp = wired
-    roots = [project] + [project.parent / s for s in _spellings(project.name)]
+    roots = [project] + _accepted_spellings(project)
     for root in roots:
         found = repo_read.walk(root)
         leaked = [rel for rel, _ in found.files
@@ -390,8 +402,8 @@ async def test_search_refuses_every_spelling_of_the_root(wired, monkeypatch):
     import repo_read
     server, project, _dp = wired
     monkeypatch.setattr(repo_read, "_rg_path", lambda: None)
-    for spelling in _spellings(project.name):
-        root = project.parent / spelling
+    for root in _accepted_spellings(project):
+        spelling = root.name
         monkeypatch.setattr(server, "cached_projects",
                             [{"name": "jarvis-repo", "path": str(root)}])
         out = await server.tool_search_repo({"project": "jarvis-repo",
