@@ -31,7 +31,8 @@ frontend/.vite/
 .DS_Store
 .vscode/
 .idea/
-.claude/
+.claude/*
+!.claude/skills/
 .arch/
 
 context/
@@ -60,3 +61,6 @@ AGENTS.md
 # Always local — never tracked in the parent repo.
 .claude/worktrees/
 # <!-- orcha:managed:end -->
+
+# Day Trader skills: working data (portfolio, orders, broker log)
+trader/
