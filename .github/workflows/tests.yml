@@ -19,6 +19,8 @@ name: tests
 on:
   push:
   pull_request:
+  # The "Run workflow" button on the Actions tab.
+  workflow_dispatch:
 
 jobs:
   pytest:
