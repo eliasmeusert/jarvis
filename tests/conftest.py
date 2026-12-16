@@ -58,6 +58,25 @@ def _never_write_to_the_live_dotenv(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _never_read_the_real_claude_sessions(monkeypatch, tmp_path):
+    """No test may see the Claude Code sessions live on this machine.
+
+    `session_watch.config_roots()` always reads `~/.claude` and
+    `~/.claude-orcha`, and every `TestClient(server.app)` starts the real
+    watcher. Running the suite from inside a Claude Code session (the usual
+    way) made that session appear as a project, so "an empty roster lists no
+    projects" failed on any machine with one open. The roots keep their real
+    names so tests about `config_roots` itself still hold; a test that wants
+    its own roots still sets JARVIS_CLAUDE_CONFIG_DIRS or patches this.
+    """
+    import session_watch
+    fake_home = tmp_path / "claude-home"
+    monkeypatch.setattr(session_watch, "DEFAULT_ROOTS",
+                        tuple(str(fake_home / name) for name in
+                              (".claude", ".claude-orcha")))
+
+
+@pytest.fixture(autouse=True)
 def _never_write_to_the_live_data_dir(monkeypatch, tmp_path):
     """No test may write into the user's real `data/`.
 
